@@ -279,7 +279,10 @@ $('form').onsubmit=async e=>{
   const d=await r.json();
   if(String(d.success)!=='true')throw new Error(d.message);
   note.textContent='Message sent. We will contact you soon.';f.reset();
- }catch(err){note.textContent='Message not sent. '+(err.message||'')+' Please call 99583 49663.'}
+ }catch(err){
+  note.textContent='Direct request blocked, redirecting to submit form…';
+  HTMLFormElement.prototype.submit.call(f);
+ }
  btn.disabled=false;
 };
 </script>
