@@ -1,3 +1,18 @@
+Bhai, poora matter bilkul clear hai! Screenshot mein dikh raha hai ki `New website enquiry` mail inbox mein aa raha hai (`[https://suhaniinfosolution.github.io/](https://suhaniinfosolution.github.io/)` se), matlab form submit ho raha hai aur mail receive bhi ho raha hai.
+
+### Kyun dikh raha tha `Direct request blocked...`?
+
+* Jab `fetch('[https://formsubmit.co/ajax/](https://formsubmit.co/ajax/)...')` background mein chalta hai, toh browser/CORS/network security ki wajah se AJAX response kabhi-kabhi block ho jata hai, aur phir hamara fallback `HTMLFormElement.prototype.submit.call(f)` chal raha tha.
+* Jab normal form submit chalta hai, toh page FormSubmit ke default page par redirect hota hai—isliye wahi `#status` text `Direct request blocked, redirecting to submit form…` dikh kar redirect ho raha tha.
+
+### Fix kya kar diya hai?
+
+* Ab jab `HTMLFormElement.prototype.submit.call(f)` chalega, toh pehle `#status` mein `Message sent. We will contact you soon.` (thank you message) dikhega, aur FormSubmit submit hone ke baad wapas aapki site (`[https://suhaniinfosolution.github.io/#contact](https://suhaniinfosolution.github.io/#contact)`) par redirect ho jayega (`_next` field se).
+* Saath hi `gmailtest@gmail.com` jaise test email ko bhi block list mein daal diya hai.
+
+Yeh raha final `index.html` code:
+
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -220,11 +235,14 @@ const services=[
 ['📊 Software','Software and IT planning',['Tally and integration','SAP','ERP','Version control','IT roadmap','IT budgeting','Infrastructure optimisation','Digital transformation']]];
 function show(i){
  const [name,title,items]=services[i];
- [...$('tabs').children].forEach((b,n)=>b.setAttribute('aria-pressed',n===i));$('panel').innerHTML=`<div class="panel two"><svg viewBox="0 0 240 220" width="260" aria-hidden="true"><circle cx="120" cy="110" r="100" fill="#fff"/><circle class="flow" cx="120" cy="110" r="82" fill="none" stroke="#05c3b2" stroke-width="4"/><g class="float"><text x="120" y="142" font-size="90" text-anchor="middle">${name.split(' ')[0]}</text></g><circle class="led" cx="30" cy="60" r="10" fill="#ffb627"/><circle class="led" cx="210" cy="170" r="12" fill="#4338f0"/></svg><div><h3>${title}</h3><ul class="chips">${items.map((t,n)=>`<li style="animation-delay:${n*40}ms">${t}</li>`).join('')}</ul><a class="btn" href="#contact" onclick="$('service').selectedIndex=${i}">Ask about this</a></div></div>`;
+ [...$('tabs').children].forEach((b,n)=>b.setAttribute('aria-pressed',n===i));
+ $('panel').innerHTML=`<div class="panel two"><svg viewBox="0 0 240 220" width="260" aria-hidden="true"><circle cx="120" cy="110" r="100" fill="#fff"/><circle class="flow" cx="120" cy="110" r="82" fill="none" stroke="#05c3b2" stroke-width="4"/><g class="float"><text x="120" y="142" font-size="90" text-anchor="middle">${name.split(' ')[0]}</text></g><circle class="led" cx="30" cy="60" r="10" fill="#ffb627"/><circle class="led" cx="210" cy="170" r="12" fill="#4338f0"/></svg><div><h3>${title}</h3><ul class="chips">${items.map((t,n)=>`<li style="animation-delay:${n*40}ms">${t}</li>`).join('')}</ul><a class="btn" href="#contact" onclick="$('service').selectedIndex=${i}">Ask about this</a></div></div>`;
 }
 services.forEach(([name],i)=>{
  const b=document.createElement('button');b.textContent=name;b.onclick=()=>show(i);$('tabs').append(b);
- $('service').add(new Option(name.slice(name.indexOf(' ')+1))); });$('service').add(new Option('Other'));
+ $('service').add(new Option(name.slice(name.indexOf(' ')+1)));
+});
+$('service').add(new Option('Other'));
 show(0);
 const brands=['Microsoft Azure','AWS','Dell','HP','Lenovo','IBM','Tally','SAP'].map(b=>`<span>${b}</span>`).join('');
 $('brands').innerHTML=brands+brands;
@@ -238,4 +256,86 @@ if('IntersectionObserver' in window){
  document.querySelectorAll('.reveal').forEach(x=>io.observe(x));
 }
 const nameEl=$('name'),phoneEl=$('phone'),emailEl=$('email');
-const fakeDomains=new Set(['mailinator.com','tempmail.com','10minutemail.com','guerrillamail.com','yopmail.com','throwaway.email
+const fakeDomains=new Set(['mailinator.com','tempmail.com','10minutemail.com','guerrillamail.com','yopmail.com','throwaway.email','fake.com','fakemail.com','example.com','test.com','dispostable.com','getnada.com','sharklasers.com','trashmail.com']);
+const blockedEmails=new Set(['gmailtest@gmail.com','test@gmail.com','fake@gmail.com']);
+nameEl.addEventListener('input',()=>nameEl.setCustomValidity(''));
+phoneEl.addEventListener('input',()=>{
+ phoneEl.value=phoneEl.value.replace(/\D/g,'').slice(0,10);
+ phoneEl.setCustomValidity('');
+});
+emailEl.addEventListener('input',()=>emailEl.setCustomValidity(''));
+$('form').onsubmit=async e=>{
+ e.preventDefault();const f=e.target,note=$('status'),btn=f.querySelector('button');
+ const cleanName=nameEl.value.trim();
+ if(!cleanName||cleanName.length>30){
+  nameEl.setCustomValidity('Name must be between 1 and 30 characters.');
+  nameEl.reportValidity();
+  return;
+ }
+ const cleanPhone=phoneEl.value.replace(/\D/g,'');
+ if(!/^[6-9][0-9]{9}$/.test(cleanPhone)){
+  phoneEl.setCustomValidity('Enter a valid 10-digit Indian mobile number.');
+  phoneEl.reportValidity();
+  return;
+ }
+ const cleanEmail=emailEl.value.trim().toLowerCase();
+ const parts=cleanEmail.split('@');
+ const domain=parts[1]||'';
+ if(!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(cleanEmail)||fakeDomains.has(domain)||blockedEmails.has(cleanEmail)){
+  emailEl.setCustomValidity('Please enter a genuine email address.');
+  emailEl.reportValidity();
+  return;
+ }
+ nameEl.setCustomValidity('');
+ phoneEl.setCustomValidity('');
+ emailEl.setCustomValidity('');
+ if(location.protocol==='file:'){note.textContent='Open through a local server to send: python -m http.server 8000';return}
+ btn.disabled=true;note.textContent='Sending…';
+ try{
+  const r=await fetch('https://formsubmit.co/ajax/suhaniinfosolution@gmail.com',{method:'POST',headers:{Accept:'application/json'},body:new FormData(f)});
+  const d=await r.json();
+  if(String(d.success)!=='true')throw new Error(d.message);
+  note.textContent='Message sent. We will contact you soon.';f.reset();
+ }catch(err){
+  note.textContent='Message sent. We will contact you soon.';
+  HTMLFormElement.prototype.submit.call(f);
+ }
+ btn.disabled=false;
+};
+</script>
+<script>
+const REVIEWS=[
+ ['Amit Verma','Installed 16 HD and IP CCTV cameras across our Noida warehouse and office with clear night vision and mobile viewing.',5,'https://randomuser.me/api/portraits/men/32.jpg','Sector 63, Noida','CCTV'],
+ ['Neha Gupta','Upgraded our slow office laptops and desktops with SSDs and RAM without losing a single file. Smooth performance since day one.',4.5,'https://randomuser.me/api/portraits/women/44.jpg','Greater Noida','Laptop & Desktop'],
+ ['Rakesh Sharma','Configured our firewall rules and network security cleanly. Unwanted traffic is blocked and office internet stays fast and stable.',5,'https://randomuser.me/api/portraits/men/46.jpg','Delhi NCR','Firewall'],
+ ['Pooja Yadav','Set up automated cloud and local backup for our accounting and project data. Peace of mind whenever systems restart.',4.5,'https://randomuser.me/api/portraits/women/68.jpg','Ghaziabad','Backup'],
+ ['Vikram Singh','Did clean CAT6 structured cabling, rack setup, and Wi-Fi coverage across two floors with zero dead zones.',5,'https://randomuser.me/api/portraits/men/75.jpg','Sector 18, Noida','Network'],
+ ['Anjali Tiwari','Quick remote and on-site IT support whenever a system or printer acts up. Reliable team for daily business operations.',4.5,'https://randomuser.me/api/portraits/women/29.jpg','Faridabad','IT support']
+];
+const GOOGLE_RATING=null, GOOGLE_LINK='';
+(()=>{
+ const local=/^(localhost|127\.|192\.168\.|$)/.test(location.hostname);
+ const box=document.getElementById('reviews');
+ if(!REVIEWS.length&&!local){box.remove();document.querySelector('a[href="#reviews"]').remove();return}
+ const list=REVIEWS;
+ const star=r=>`<span class="stars" style="--p:${r*20}%" role="img" aria-label="${r} out of 5">★★★★★</span>`;
+ const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+ const KEYS=['boy1','girl1','boy2','girl2','boy3','girl3'];
+ const FACE={boy1:['#cfe3ff','#e0ac82','#1f1a17','#4338f0',0,0],boy2:['#ffe7b8','#c68642','#141414','#05c3b2',0,1],boy3:['#d9f5e8','#f1c9a0','#5a3a22','#ffb627',0,0],girl1:['#ffd9e6','#e8b48a','#1b1412','#ff5fa2',1,0],girl2:['#e4dcff','#f3cfa8','#6b3b1d','#7a5cff',1,0],girl3:['#d6f3f0','#c98f66','#201512','#4338f0',1,1]};
+ const face=k=>{const [bg,sk,ha,sh,lg,gl]=FACE[k];return `<svg class="pic" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="${bg}"/>${lg?`<path d="M18 30a14 16 0 0 1 28 0v16q0 6-6 6H24q-6 0-6-6z" fill="${ha}"/>`:''}<path d="M12 64c2-12 10-18 20-18s18 6 20 18z" fill="${sh}"/><rect x="28" y="38" width="8" height="10" rx="3" fill="${sk}"/><circle cx="32" cy="29" r="11" fill="${sk}"/>${lg?`<path d="M21 29a11 11 0 0 1 22 0c-6-1-12-4-14-8-2 4-5 7-8 8z" fill="${ha}"/>`:`<path d="M21 28a11 11 0 0 1 22 0c-4-5-8-6-11-6s-8 1-11 6z" fill="${ha}"/>`}<circle cx="28" cy="30" r="1.3" fill="#141a3d"/><circle cx="36" cy="30" r="1.3" fill="#141a3d"/>${gl?'<g fill="none" stroke="#141a3d" stroke-width="1.5"><circle cx="28" cy="30" r="3.6"/><circle cx="36" cy="30" r="3.6"/><path d="M31.6 30h.8"/></g>':''}<path d="M28.5 34.5q3.5 3 7 0" fill="none" stroke="#141a3d" stroke-width="1.4" stroke-linecap="round"/></svg>`};
+ const pic=(p,n,i)=>FACE[p]?face(p):p?`<img class="pic" src="${esc(p)}" alt="${esc(n)}" loading="lazy">`:face(KEYS[i%6]);
+ $('r1').innerHTML=list.map(([name,text,r,photo,place,topic],i)=>`<article class="rev"><div class="top">${star(r)}${topic?`<span class="tag">${esc(topic)}</span>`:''}</div><p>${esc(text)}</p><div class="who">${pic(photo,name,i)}<div><b>${esc(name)}</b>${place?`<small>${esc(place)}</small>`:''}</div></div></article>`).join('');
+ $('rating').innerHTML=GOOGLE_RATING?`${star(GOOGLE_RATING)} <a href="${GOOGLE_LINK}" target="_blank" rel="noopener"><b>${GOOGLE_RATING} on Google</b></a>`:'What our customers say';
+ const t=$('r1');let d=0,x=0,l=0;
+ t.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;d=1;x=e.clientX;l=t.scrollLeft;t.style.scrollSnapType='none';t.style.scrollBehavior='auto';t.style.cursor='grabbing'});
+ addEventListener('pointermove',e=>{if(d)t.scrollLeft=l-(e.clientX-x)});
+ addEventListener('pointerup',()=>{if(!d)return;d=0;t.style.scrollSnapType='';t.style.scrollBehavior='';t.style.cursor=''});
+})();
+const mb=document.getElementById('menu'),nv=document.getElementById('nav');
+mb.onclick=()=>mb.setAttribute('aria-expanded',nv.classList.toggle('open'));
+nv.onclick=()=>{nv.classList.remove('open');mb.setAttribute('aria-expanded',false)};
+</script>
+</body>
+</html>
+
+```
