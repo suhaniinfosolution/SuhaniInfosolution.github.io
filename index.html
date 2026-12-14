@@ -188,15 +188,15 @@ footer .f a{display:block;padding:3px 0;overflow-wrap:anywhere}footer .f a:hover
   <a href="https://wa.me/919958349663" target="_blank" rel="noopener">💬 WhatsApp us</a>
   <a href="mailto:suhaniinfosolution@gmail.com">✉️ suhaniinfosolution@gmail.com</a>
  </div>
- <form id="form" class="reveal" action="https://formsubmit.co/suhaniinfosolution@gmail.com" method="POST">
+ <form id="form" class="reveal" action="https://api.web3forms.com/submit" method="POST">
+  <input type="hidden" name="access_key" value="YOUR_WEB3FORMS_ACCESS_KEY">
   <input name="name" id="name" placeholder="Your name *" aria-label="Your name *" maxlength="30" required>
   <input name="phone" id="phone" type="tel" placeholder="Mobile number *" aria-label="Mobile number *" maxlength="10" pattern="[6-9][0-9]{9}" title="Enter a 10-digit Indian mobile number starting with 6-9" required>
   <input name="email" id="email" type="email" placeholder="Email" aria-label="Email" required>
   <select name="service" id="service" aria-label="Service"></select>
   <textarea name="message" rows="4" placeholder="How can we help?" aria-label="Message" required></textarea>
   <input class="hp" name="_honey" tabindex="-1" autocomplete="off">
-  <input type="hidden" name="_subject" value="New website enquiry">
-  <input type="hidden" name="_next" value="https://suhaniinfosolution.github.io/#contact">
+  <input type="hidden" name="subject" value="New website enquiry">
   <button class="btn">Send message</button>
   <p id="status" role="status"></p>
  </form>
@@ -251,6 +251,7 @@ phoneEl.addEventListener('input',()=>{
 emailEl.addEventListener('input',()=>emailEl.setCustomValidity(''));
 $('form').onsubmit=async e=>{
  e.preventDefault();const f=e.target,note=$('status'),btn=f.querySelector('button');
+ if(f._honey.value)return;
  const cleanName=nameEl.value.trim();
  if(!cleanName||cleanName.length>30){
   nameEl.setCustomValidity('Name must be between 1 and 30 characters.');
@@ -277,13 +278,12 @@ $('form').onsubmit=async e=>{
  if(location.protocol==='file:'){note.textContent='Open through a local server to send: python -m http.server 8000';return}
  btn.disabled=true;note.textContent='Sending…';
  try{
-  const r=await fetch('https://formsubmit.co/ajax/suhaniinfosolution@gmail.com',{method:'POST',headers:{Accept:'application/json'},body:new FormData(f)});
+  const r=await fetch('https://api.web3forms.com/submit',{method:'POST',headers:{Accept:'application/json'},body:new FormData(f)});
   const d=await r.json();
-  if(String(d.success)!=='true')throw new Error(d.message);
+  if(!d.success)throw new Error(d.message||'Failed to send');
   note.textContent='Message sent. We will contact you soon.';f.reset();
  }catch(err){
-  note.textContent='Message sent. We will contact you soon.';
-  HTMLFormElement.prototype.submit.call(f);
+  note.textContent='Message not sent. '+(err.message||'')+' Please call 99583 49663.';
  }
  btn.disabled=false;
 };
