@@ -7,7 +7,7 @@
 <meta name="description" content="Suhani Infosolution provides computer, server, firewall and cloud backup solutions in Noida, Uttar Pradesh.">
 <meta name="google-site-verification" content="e8ruR-ZHPvMj04DtW4Pna4K-3xCQdXWHLTZnytlXsIA">
 <link rel="canonical" href="https://suhaniinfosolution.github.io/">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ffffff' stroke='%23e2e8f0' stroke-width='2'/%3E%3Ctext x='32' y='35' font-family='Arial,sans-serif' font-weight='800' font-size='15' fill='%23000000' text-anchor='middle'%3ESuhani%3C/text%3E%3Ctext x='32' y='47' font-family='Arial,sans-serif' font-weight='700' font-size='5.5' letter-spacing='1.2' fill='%23111111' text-anchor='middle'%3EINFOSOLUTION%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='14' fill='%234338f0'/%3E%3Cpath d='M33 16C30 13 27 12 24 12 19 12 16 15 16 18.5 16 26 32 22 32 29.5 32 33 29 36 24 36 20 36 17 34.5 15 31.5' fill='none' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#141a3d;--blue:#4338f0;--teal:#05c3b2;--sun:#ffb627;--soft:#eef0ff;--mute:#565d80}
@@ -189,9 +189,9 @@ footer .f a{display:block;padding:3px 0;overflow-wrap:anywhere}footer .f a:hover
   <a href="mailto:suhaniinfosolution@gmail.com">✉️ suhaniinfosolution@gmail.com</a>
  </div>
  <form id="form" class="reveal" action="https://formsubmit.co/suhaniinfosolution@gmail.com" method="POST">
-  <input name="name" placeholder="Your name *" aria-label="Your name *" required>
-  <input name="phone" id="phone" type="tel" placeholder="Mobile number *" aria-label="Mobile number *" pattern="^(?:\+91[\s\-]?|0)?[6-9][0-9]{4}[\s\-]?[0-9]{5}$" title="Enter a valid 10-digit Indian mobile number" required>
-  <input name="email" type="email" placeholder="Email" aria-label="Email" required>
+  <input name="name" id="name" placeholder="Your name *" aria-label="Your name *" maxlength="30" required>
+  <input name="phone" id="phone" type="tel" placeholder="Mobile number *" aria-label="Mobile number *" maxlength="10" pattern="[6-9][0-9]{9}" title="Enter a 10-digit Indian mobile number starting with 6-9" required>
+  <input name="email" id="email" type="email" placeholder="Email" aria-label="Email" required>
   <select name="service" id="service" aria-label="Service"></select>
   <textarea name="message" rows="4" placeholder="How can we help?" aria-label="Message" required></textarea>
   <input class="hp" name="_honey" tabindex="-1" autocomplete="off">
@@ -239,17 +239,39 @@ if('IntersectionObserver' in window){
  const io=new IntersectionObserver(list=>list.forEach(x=>x.isIntersecting&&x.target.classList.add('in')),{threshold:.1});
  document.querySelectorAll('.reveal').forEach(x=>io.observe(x));
 }
-const phoneEl=$('phone');
-phoneEl.addEventListener('input',()=>phoneEl.setCustomValidity(''));
+const nameEl=$('name'),phoneEl=$('phone'),emailEl=$('email');
+const fakeDomains=new Set(['mailinator.com','tempmail.com','10minutemail.com','guerrillamail.com','yopmail.com','throwaway.email','fake.com','fakemail.com','example.com','test.com','dispostable.com','getnada.com','sharklasers.com','trashmail.com']);
+nameEl.addEventListener('input',()=>nameEl.setCustomValidity(''));
+phoneEl.addEventListener('input',()=>{
+ phoneEl.value=phoneEl.value.replace(/\D/g,'').slice(0,10);
+ phoneEl.setCustomValidity('');
+});
+emailEl.addEventListener('input',()=>emailEl.setCustomValidity(''));
 $('form').onsubmit=async e=>{
  e.preventDefault();const f=e.target,note=$('status'),btn=f.querySelector('button');
- const cleanPhone=phoneEl.value.trim().replace(/^(?:\+91[\s\-]?|0)/,'').replace(/[\s\-]/g,'');
+ const cleanName=nameEl.value.trim();
+ if(!cleanName||cleanName.length>30){
+  nameEl.setCustomValidity('Name must be between 1 and 30 characters.');
+  nameEl.reportValidity();
+  return;
+ }
+ const cleanPhone=phoneEl.value.replace(/\D/g,'');
  if(!/^[6-9][0-9]{9}$/.test(cleanPhone)){
-  phoneEl.setCustomValidity('Please enter a valid 10-digit Indian mobile number.');
+  phoneEl.setCustomValidity('Enter a valid 10-digit Indian mobile number.');
   phoneEl.reportValidity();
   return;
  }
+ const cleanEmail=emailEl.value.trim().toLowerCase();
+ const parts=cleanEmail.split('@');
+ const domain=parts[1]||'';
+ if(!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(cleanEmail)||fakeDomains.has(domain)){
+  emailEl.setCustomValidity('Please enter a genuine email address.');
+  emailEl.reportValidity();
+  return;
+ }
+ nameEl.setCustomValidity('');
  phoneEl.setCustomValidity('');
+ emailEl.setCustomValidity('');
  if(location.protocol==='file:'){note.textContent='Open through a local server to send: python -m http.server 8000';return}
  btn.disabled=true;note.textContent='Sending…';
  try{
