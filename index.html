@@ -1,18 +1,3 @@
-Bhai, poora matter bilkul clear hai! Screenshot mein dikh raha hai ki `New website enquiry` mail inbox mein aa raha hai (`[https://suhaniinfosolution.github.io/](https://suhaniinfosolution.github.io/)` se), matlab form submit ho raha hai aur mail receive bhi ho raha hai.
-
-### Kyun dikh raha tha `Direct request blocked...`?
-
-* Jab `fetch('[https://formsubmit.co/ajax/](https://formsubmit.co/ajax/)...')` background mein chalta hai, toh browser/CORS/network security ki wajah se AJAX response kabhi-kabhi block ho jata hai, aur phir hamara fallback `HTMLFormElement.prototype.submit.call(f)` chal raha tha.
-* Jab normal form submit chalta hai, toh page FormSubmit ke default page par redirect hota hai—isliye wahi `#status` text `Direct request blocked, redirecting to submit form…` dikh kar redirect ho raha tha.
-
-### Fix kya kar diya hai?
-
-* Ab jab `HTMLFormElement.prototype.submit.call(f)` chalega, toh pehle `#status` mein `Message sent. We will contact you soon.` (thank you message) dikhega, aur FormSubmit submit hone ke baad wapas aapki site (`[https://suhaniinfosolution.github.io/#contact](https://suhaniinfosolution.github.io/#contact)`) par redirect ho jayega (`_next` field se).
-* Saath hi `gmailtest@gmail.com` jaise test email ko bhi block list mein daal diya hai.
-
-Yeh raha final `index.html` code:
-
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -337,5 +322,3 @@ nv.onclick=()=>{nv.classList.remove('open');mb.setAttribute('aria-expanded',fals
 </script>
 </body>
 </html>
-
-```
